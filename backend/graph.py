@@ -6,11 +6,13 @@ from retriever import retrieve_chunks
 from grader import grade_chunks, rewrite_query
 from generator import generate_answer, extract_sources
 from hallucination import check_hallucination
+import tracing
 from dotenv import load_dotenv
 
 load_dotenv()
 
 MAX_RETRIES = int(os.getenv("MAX_RETRIES", "2"))
+FAIL_NODE = os.getenv("FAIL_NODE")  # test-only: name of a node that should raise
 
 
 # Define the state that flows through the graph
@@ -26,6 +28,7 @@ class RAGState(TypedDict):
     iterations: int
     retrieval_retries: int
     generation_retries: int
+    visited: list
 
 
 # ── NODE FUNCTIONS ──────────────────────────────────────
@@ -136,15 +139,26 @@ def should_generate_again(state: RAGState) -> str:
 
 # ── BUILD THE GRAPH ─────────────────────────────────────
 
+def _recorded(name, fn):
+    """Append the node name to state['visited'] (tracer-independent ground truth)."""
+    def node(state):
+        if FAIL_NODE == name:
+            raise RuntimeError(f"FAIL_NODE test exception in {name}")
+        out = fn(state)
+        out["visited"] = state.get("visited", []) + [name]
+        return out
+    return node
+
+
 def build_rag_graph():
     graph = StateGraph(RAGState)
 
     # Add all nodes
-    graph.add_node("router", router_node)
-    graph.add_node("retriever", retriever_node)
-    graph.add_node("grader", grader_node)
-    graph.add_node("generator", generator_node)
-    graph.add_node("hallucination_checker", hallucination_node)
+    graph.add_node("router", _recorded("router", router_node))
+    graph.add_node("retriever", _recorded("retriever", retriever_node))
+    graph.add_node("grader", _recorded("grader", grader_node))
+    graph.add_node("generator", _recorded("generator", generator_node))
+    graph.add_node("hallucination_checker", _recorded("hallucination_checker", hallucination_node))
 
     # Set entry point
     graph.set_entry_point("router")
@@ -183,12 +197,8 @@ def build_rag_graph():
 rag_graph = build_rag_graph()
 
 
-def run_pipeline(question: str, doc_name: str) -> dict:
-    """
-    Run the full adaptive RAG pipeline.
-    Returns answer, strategy, iterations, grounded status, sources.
-    """
-    initial_state = RAGState(
+def _initial_state(question: str, doc_name: str) -> RAGState:
+    return RAGState(
         question=question,
         doc_name=doc_name,
         strategy="SIMPLE",
@@ -199,15 +209,33 @@ def run_pipeline(question: str, doc_name: str) -> dict:
         sources=[],
         iterations=0,
         retrieval_retries=0,
-        generation_retries=0
+        generation_retries=0,
+        visited=[]
     )
 
-    final_state = rag_graph.invoke(initial_state)
 
+def _result(final_state: dict) -> dict:
     return {
         "answer": final_state["answer"],
         "strategy": final_state["strategy"],
         "iterations": final_state["iterations"],
         "is_grounded": final_state["is_grounded"],
-        "sources": final_state["sources"]
+        "sources": final_state["sources"],
+        "visited": final_state["visited"],
+        "retrieval_retries": final_state["retrieval_retries"],
+        "generation_retries": final_state["generation_retries"],
     }
+
+
+def run_pipeline(question: str, doc_name: str, callbacks: list = None) -> dict:
+    """
+    Run the full adaptive RAG pipeline.
+    Returns answer, strategy, iterations, grounded status, sources.
+    """
+    config = {"callbacks": tracing.callbacks() + (callbacks or [])}
+    return _result(rag_graph.invoke(_initial_state(question, doc_name), config))
+
+
+async def arun_pipeline(question: str, doc_name: str, callbacks: list = None) -> dict:
+    config = {"callbacks": tracing.callbacks() + (callbacks or [])}
+    return _result(await rag_graph.ainvoke(_initial_state(question, doc_name), config))
