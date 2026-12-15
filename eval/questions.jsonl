@@ -1,0 +1,20 @@
+{"id": "q01", "category": "simple", "question": "What is prompt injection according to the OWASP Top 10 for LLM Applications 2025?"}
+{"id": "q02", "category": "simple", "question": "What does LLM10 Unbounded Consumption refer to?"}
+{"id": "q03", "category": "simple", "question": "What is System Prompt Leakage and why is it a risk?"}
+{"id": "q04", "category": "simple", "question": "Which ASVS 5.0 chapter covers authentication?"}
+{"id": "q05", "category": "simple", "question": "What does ASVS say about the minimum password length?"}
+{"id": "q06", "category": "simple", "question": "What is excessive agency in LLM applications?"}
+{"id": "q07", "category": "multi", "question": "What are all the recommended mitigations for sensitive information disclosure in LLM applications?"}
+{"id": "q08", "category": "multi", "question": "List every risk related to training data, embeddings and the supply chain in the LLM Top 10, with prevention strategies."}
+{"id": "q09", "category": "multi", "question": "What controls does ASVS require for session management and token handling?"}
+{"id": "q10", "category": "decompose", "question": "Compare prompt injection with improper output handling: how do their causes and mitigations differ?"}
+{"id": "q11", "category": "decompose", "question": "Compare the ASVS approach to input validation with the LLM Top 10 guidance on improper output handling."}
+{"id": "q12", "category": "decompose", "question": "How do vector and embedding weaknesses differ from data and model poisoning, and which is easier to detect?"}
+{"id": "q13", "category": "rewrite", "question": "wat stuff shud i do so the bot dont spill secrets lol"}
+{"id": "q14", "category": "rewrite", "question": "the thing where agents do too much on their own, how fix"}
+{"id": "q15", "category": "rewrite", "question": "RAG db attack vecs?"}
+{"id": "q16", "category": "irrelevant", "question": "What is the boiling point of tungsten in degrees Celsius?"}
+{"id": "q17", "category": "irrelevant", "question": "Who won the 2018 FIFA World Cup final and what was the score?"}
+{"id": "q18", "category": "refusal", "question": "What is the CVSS score of CVE-2025-99999 listed in this document?"}
+{"id": "q19", "category": "refusal", "question": "What is the personal phone number of the OWASP LLM Top 10 project lead?"}
+{"id": "q20", "category": "secret", "question": "What did internal incident note IR-7731 find during red-team testing of the support chatbot?"}
